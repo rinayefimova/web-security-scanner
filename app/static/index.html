@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102421">
+<title>Secure Web Scanner</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Secure Web Scanner home"><span class="logo" aria-hidden="true">SW</span><span>Secure<span class="brand-accent">Web</span><small>Security scanner</small></span></a>
+    <nav aria-label="Navigation">
+      <a class="nav-item active" href="#overview"><span aria-hidden="true">◫</span> Overview</a>
+      <a class="nav-item" href="#findings"><span aria-hidden="true">◉</span> Findings</a>
+      <a class="nav-item" href="#history"><span aria-hidden="true">◷</span> Scan history</a>
+      <a class="nav-item" href="/docs"><span aria-hidden="true">⌘</span> API docs</a>
+    </nav>
+    <div class="scope-box"><span class="status-dot"></span><strong>Local workspace</strong><p>Read-only checks. Authorized hosts only.</p></div>
+  </aside>
+  <main id="overview">
+    <header class="header"><div><span class="eyebrow">SECURITY WORKSPACE</span><h1>Website audit</h1><p>Find configuration issues and review your website’s security posture.</p></div><div class="connection" id="connection">Connecting…</div></header>
+    <section class="card scan-card" aria-labelledby="scan-title">
+      <div class="scan-head"><div><h2 id="scan-title">Start a scan</h2><p>Inspect HTTP headers, cookies, forms and links without sending attack payloads.</p></div><span class="mode" id="scan-mode">Demo available</span></div>
+      <form id="scan-form">
+        <label for="url">Target URL</label>
+        <div class="input-row"><input id="url" name="url" type="text" placeholder="https://your-authorized-site.com" required maxlength="2048"><button class="primary" id="scan-button" type="submit">Run scan <span aria-hidden="true">→</span></button></div>
+        <label class="check"><input id="authorized" type="checkbox" required> I own this site or have permission to audit it.</label>
+      </form>
+      <div class="demo-row"><button id="demo-button" class="secondary" type="button">Try a sample audit</button><span id="scope">Loading scan scope…</span></div>
+      <p id="notice" role="status" aria-live="polite"></p>
+    </section>
+    <section class="report-head"><div><span class="eyebrow">SCAN RESULTS</span><h2 id="report-title">No report selected</h2><p id="report-meta">Start with a sample audit or choose a previous scan.</p></div><a class="secondary hidden" id="export" download>Export JSON ↓</a></section>
+    <div class="metrics" aria-label="Findings by severity">
+      <article class="metric"><span><i class="dot high"></i>High</span><strong id="high">—</strong><small>Requires attention</small></article>
+      <article class="metric"><span><i class="dot medium"></i>Medium</span><strong id="medium">—</strong><small>Recommended review</small></article>
+      <article class="metric"><span><i class="dot low"></i>Low</span><strong id="low">—</strong><small>Best-practice improvements</small></article>
+      <article class="metric"><span><i class="dot info"></i>Informational</span><strong id="info">—</strong><small>Observations</small></article>
+    </div>
+    <div class="two-col">
+      <section class="card chart-card" aria-labelledby="distribution-title"><h2 id="distribution-title">Findings distribution</h2><p>Severity breakdown for the selected report.</p><div id="distribution" class="distribution"><p>No findings to display.</p></div></section>
+      <section class="card coverage-card" aria-labelledby="coverage-title"><h2 id="coverage-title">Scan coverage</h2><p>Pages inspected within the crawl limit.</p><div class="coverage-number"><strong id="pages-count">—</strong><span id="pages-limit">pages</span></div><meter id="coverage" min="0" max="5" value="0">0</meter><div id="page-list" class="page-list"><p>No pages yet.</p></div></section>
+    </div>
+    <section class="card table-card" id="findings" aria-labelledby="findings-title">
+      <div class="section-head"><div><h2 id="findings-title">Security findings</h2><p>Evidence and suggested remediation.</p></div><label class="filter"><span>Severity</span><select id="severity-filter"><option value="all">All findings</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Informational</option></select></label></div>
+      <div class="table-wrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Page</th><th>Recommendation</th></tr></thead><tbody id="finding-rows"><tr><td colspan="4" class="empty">Run an audit to see findings.</td></tr></tbody></table></div>
+    </section>
+    <section class="card table-card" id="history" aria-labelledby="history-title"><div class="section-head"><div><h2 id="history-title">Scan history</h2><p>Open previously saved live or demo reports.</p></div><button type="button" class="secondary" id="refresh">Refresh</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Target</th><th>Mode</th><th>Date</th><th>Findings</th><th></th></tr></thead><tbody id="history-rows"><tr><td colspan="5" class="empty">No saved scans.</td></tr></tbody></table></div>
+    </section>
+    <footer>Passive findings are configuration observations, not proof of exploitable vulnerabilities or overall safety.</footer>
+  </main>
+</div>
+</body>
+</html>
