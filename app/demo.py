@@ -17,4 +17,4 @@ def demo_report():
         ], "<h1>About the demonstration</h1>"),
         root + "old": Page(root + "old", 404, [("Content-Type", "text/html")], ""),
     }
-    return crawl(root, {"demo.example"}, pages.__getitem__)
+    return crawl(root, fetch=pages.__getitem__)

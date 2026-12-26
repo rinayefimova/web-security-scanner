@@ -23,13 +23,13 @@
   <main id="overview">
     <header class="header"><div><span class="eyebrow">SECURITY WORKSPACE</span><h1>Website audit</h1><p>Find configuration issues and review your website’s security posture.</p></div><div class="connection" id="connection">Connecting…</div></header>
     <section class="card scan-card" aria-labelledby="scan-title">
-      <div class="scan-head"><div><h2 id="scan-title">Start a scan</h2><p>Inspect HTTP headers, cookies, forms and links without sending attack payloads.</p></div><span class="mode" id="scan-mode">Demo available</span></div>
+      <div class="scan-head"><div><h2 id="scan-title">Start a scan</h2><p>Inspect HTTP headers, cookies, forms and links without sending attack payloads.</p></div><span class="mode">Live audit available</span></div>
       <form id="scan-form">
         <label for="url">Target URL</label>
         <div class="input-row"><input id="url" name="url" type="text" placeholder="https://your-authorized-site.com" required maxlength="2048"><button class="primary" id="scan-button" type="submit">Run scan <span aria-hidden="true">→</span></button></div>
         <label class="check"><input id="authorized" type="checkbox" required> I own this site or have permission to audit it.</label>
       </form>
-      <div class="demo-row"><button id="demo-button" class="secondary" type="button">Try a sample audit</button><span id="scope">Loading scan scope…</span></div>
+      <div class="demo-row"><button id="demo-button" class="secondary" type="button">Try a sample audit</button><span>Each scan stays on the hostname you enter.</span></div>
       <p id="notice" role="status" aria-live="polite"></p>
     </section>
     <section class="report-head"><div><span class="eyebrow">SCAN RESULTS</span><h2 id="report-title">No report selected</h2><p id="report-meta">Start with a sample audit or choose a previous scan.</p></div><a class="secondary hidden" id="export" download>Export JSON ↓</a></section>

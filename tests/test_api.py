@@ -10,15 +10,15 @@ from app.storage import Store
 @pytest.fixture
 def client(tmp_path):
     store = Store("sqlite:///" + str(tmp_path / "test.db"))
-    with TestClient(create_app(store, {"example.com"})) as test_client:
+    with TestClient(create_app(store)) as test_client:
         yield test_client
 
 
-def test_health_dashboard_and_config(client):
+def test_health_dashboard(client):
     assert client.get("/api/health").json() == {"status": "ok", "storage": "sqlite"}
     assert client.get("/").status_code == 200
     assert "Website audit" in client.get("/").text
-    assert client.get("/api/config").json()["allowed_hosts"] == ["example.com"]
+    assert client.get("/api/config").status_code == 404
 
 
 def test_scan_history_report_download(client):
@@ -37,10 +37,10 @@ def test_scan_history_report_download(client):
 
 @pytest.mark.parametrize("payload", [
     {"url": "https://example.com", "authorized": False},
-    {"url": "https://unapproved.example", "authorized": True},
+    {"url": "https://example.com/?action=delete", "authorized": True},
     {"url": "http://127.0.0.1", "authorized": True},
 ])
-def test_live_scan_requires_authorized_scope(client, payload):
+def test_live_scan_rejects_unauthorized_or_invalid_requests(client, payload):
     assert client.post("/api/scans", json=payload).status_code == 400
 
 
@@ -48,19 +48,21 @@ def test_unknown_scan(client):
     assert client.get("/api/scans/00000000-0000-0000-0000-000000000000").status_code == 404
 
 
-def test_live_request_uses_scanner(client, monkeypatch):
+@pytest.mark.parametrize("target", ["example.com", "other.example"])
+def test_live_request_uses_scanner_without_host_configuration(client, monkeypatch, target):
     from app.demo import demo_report
     calls = []
-    def fake_scan(url, hosts):
-        calls.append((url, hosts))
+    def fake_scan(url):
+        calls.append(url)
         report = demo_report()
         report["url"] = url
         return report
     monkeypatch.setattr("app.main.crawl", fake_scan)
-    response = client.post("/api/scans", json={"url": "example.com", "authorized": True})
+    response = client.post("/api/scans", json={"url": target, "authorized": True})
     assert response.status_code == 201
     assert response.json()["mode"] == "live"
-    assert calls == [("https://example.com/", {"example.com"})]
+    assert calls == [f"https://{target}/"]
+    assert response.json()["url"] == f"https://{target}/"
 
 
 @pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Optional PostgreSQL integration")

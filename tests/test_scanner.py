@@ -3,7 +3,7 @@ import socket
 import pytest
 
 from app.demo import demo_report
-from app.scanner import Page, ScopeError, allowed_url, analyze, crawl, normalize_url, public_ip
+from app.scanner import BoundedFetcher, Page, ScopeError, analyze, crawl, normalize_url, public_ip, same_host_url
 
 
 @pytest.mark.parametrize("raw, expected", [
@@ -27,13 +27,22 @@ def test_invalid_urls(raw):
 
 def test_scope_is_exact():
     with pytest.raises(ScopeError):
-        allowed_url("https://other.example.com", {"example.com"})
+        same_host_url("https://other.example.com", "example.com")
 
 
 def test_dns_rejects_private_ip(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [(2, 1, 6, "", ("10.0.0.4", 443))])
     with pytest.raises(ScopeError):
         public_ip("example.com", 443)
+
+
+def test_fetcher_rejects_private_dns_before_opening_connection(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [(2, 1, 6, "", ("10.0.0.4", 443))])
+    def forbid_connection(*args, **kwargs):
+        pytest.fail("Private host must not be contacted")
+    monkeypatch.setattr(socket, "create_connection", forbid_connection)
+    with pytest.raises(ScopeError):
+        BoundedFetcher("private.example")("https://private.example/")
 
 
 def test_dns_rejects_mixed_public_and_private(monkeypatch):
@@ -73,7 +82,7 @@ def test_crawl_scope_and_limits():
         html += '<a href="/page?destroy=1">query</a>'
         html += "".join(f'<a href="/{i}">Page {i}</a>' for i in range(10))
         return Page(url, 200, [("Content-Type", "text/html")], html)
-    report = crawl("example.com", {"example.com"}, fetch)
+    report = crawl("example.com", fetch=fetch)
     assert len(requests) == 5
     assert all(url.startswith("https://example.com/") for url in requests)
     assert not any("logout" in url or "?" in url for url in requests)

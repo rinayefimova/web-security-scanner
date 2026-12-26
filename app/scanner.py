@@ -1,4 +1,4 @@
-"""Bounded, read-only HTTP auditing of explicitly authorized public hosts."""
+"""Bounded, read-only HTTP auditing of user-selected public hosts."""
 from __future__ import annotations
 
 from collections import deque
@@ -22,7 +22,7 @@ USER_AGENT = "SecureWebScanner/1.0 (authorized passive audit)"
 
 
 class ScopeError(ValueError):
-    """A URL is outside the configured scan scope."""
+    """A URL is invalid or outside the current scan scope."""
 
 
 def normalize_url(value: str) -> str:
@@ -54,10 +54,11 @@ def normalize_url(value: str) -> str:
     return urlunsplit((parts.scheme, host, parts.path or "/", "", ""))
 
 
-def allowed_url(value: str, hosts: set[str]) -> str:
+def same_host_url(value: str, host: str) -> str:
+    """Keep redirects and discovered links on the original scan hostname."""
     normalized = normalize_url(value)
-    if urlsplit(normalized).hostname not in hosts:
-        raise ScopeError("Hostname is outside SCAN_ALLOWED_HOSTS.")
+    if urlsplit(normalized).hostname != host:
+        raise ScopeError("URL is outside the current scan hostname.")
     return normalized
 
 
@@ -122,7 +123,7 @@ class BoundedFetcher:
 
     def __call__(self, url: str) -> Page:
         for _ in range(MAX_REDIRECTS + 1):
-            url = allowed_url(url, {self.host})
+            url = same_host_url(url, self.host)
             remaining = self.deadline - time.monotonic()
             if remaining <= 0 or self.requests >= MAX_PAGES * (MAX_REDIRECTS + 1):
                 raise TimeoutError("Scan budget exhausted.")
@@ -143,7 +144,7 @@ class BoundedFetcher:
                 headers = response.getheaders()
                 location = response.getheader("Location")
                 if response.status in {301, 302, 303, 307, 308} and location:
-                    url = allowed_url(urljoin(url, location), {self.host})
+                    url = same_host_url(urljoin(url, location), self.host)
                     continue
                 body = b""
                 if "text/html" in (response.getheader("Content-Type") or "").lower():
@@ -241,8 +242,8 @@ def analyze(page: Page) -> list[Finding]:
     return findings
 
 
-def crawl(start: str, hosts: set[str], fetch=None) -> dict:
-    start = allowed_url(start, hosts)
+def crawl(start: str, *, fetch=None) -> dict:
+    start = normalize_url(start)
     host = urlsplit(start).hostname
     fetch = fetch or BoundedFetcher(host)
     queue = deque([start])
@@ -276,7 +277,7 @@ def crawl(start: str, hosts: set[str], fetch=None) -> dict:
                 base = page.url
             for href in parser.links:
                 try:
-                    link = allowed_url(urljoin(base, href), {host})
+                    link = same_host_url(urljoin(base, href), host)
                 except (ValueError, UnicodeError):
                     continue
                 # Avoid obvious action endpoints and non-page downloads.

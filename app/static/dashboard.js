@@ -96,8 +96,6 @@ $("refresh").addEventListener("click",()=>history().catch(e=>notice(e.message,tr
 (async()=>{
   try{
     const health=await api("/api/health");$("connection").textContent=health.storage==="postgresql"?"● PostgreSQL connected":"● SQLite local mode";
-    const config=await api("/api/config");$("scan-mode").textContent=config.live_enabled?"Live audit enabled":"Demo mode";
-    $("scope").textContent=config.live_enabled?"Allowed: "+config.allowed_hosts.join(", "):"Live scanning is disabled until SCAN_ALLOWED_HOSTS is configured.";
     await history();
   }catch(e){$("connection").textContent="Service unavailable";notice(e.message,true);}
 })();

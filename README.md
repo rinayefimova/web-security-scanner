@@ -6,7 +6,7 @@ This is a portfolio and educational project, intended for **local use against we
 
 ## Features
 
-- Inspect up to five pages on one explicitly allowed public hostname.
+- Inspect up to five pages on the public hostname entered for each scan.
 - Analyze HTTP responses for transport configuration, TLS certificate verification, selected security headers, cookie flags, form submission over HTTP, broken/removed pages, and server-identification headers.
 - Group findings by severity and category with evidence and remediation suggestions.
 - Persist live and fictional demo scan reports in PostgreSQL when using Docker Compose.
@@ -42,13 +42,13 @@ On macOS/Linux:
 cp .env.example .env
 ```
 
-Edit `.env` and replace the example database password with a new local alphanumeric password. To enable live scans, optionally set `SCAN_ALLOWED_HOSTS` to comma-separated exact public hostnames you own or are authorized to audit. Leave it blank to use offline demo mode.
+Edit `.env` and replace the example database password with a new local alphanumeric password. No hostname configuration is needed.
 
 ```bash
 docker compose up --build
 ```
 
-Open **http://localhost:8000** and click **Try a sample audit**. Interactive API documentation is at http://localhost:8000/docs.
+Open **http://localhost:8000** and enter the URL of a public website you have permission to audit, or click **Try a sample audit** for an offline demonstration. Interactive API documentation is at http://localhost:8000/docs.
 
 PostgreSQL is attached as a separate container with a persistent volume. Stop the application with `docker compose down` (without `-v` to retain scan history).
 
@@ -63,7 +63,7 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-On macOS/Linux, create the environment with `python3.12 -m venv .venv` and activate with `source .venv/bin/activate`. For authorized live use set `SCAN_ALLOWED_HOSTS` in your terminal before starting the server; e.g. in PowerShell, `$env:SCAN_ALLOWED_HOSTS="your-authorized-domain.example"`. Replace the illustrative hostname with your own authorized public hostname.
+On macOS/Linux, create the environment with `python3.12 -m venv .venv` and activate with `source .venv/bin/activate`. Live scans can be started directly from the dashboard after confirming authorization.
 
 ## Checks
 
@@ -82,7 +82,6 @@ On macOS/Linux, create the environment with `python3.12 -m venv .venv` and activ
 | Method | Route | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Confirm application storage mode |
-| GET | `/api/config` | Read the configured allowed hosts |
 | POST | `/api/demo` | Create and save an offline sample report |
 | POST | `/api/scans` | Run and save an authorized live scan |
 | GET | `/api/scans?limit=25` | List historical scans |
@@ -123,7 +122,7 @@ requirements-dev.txt Testing dependencies
 
 ## Security and limitations
 
-- Live scanning is disabled unless exact public hostnames are configured. The operator must also confirm permission. Only HTTP(S) GET requests are sent; no credential guessing, injection, form submission, or exploit attempts.
+- The operator must confirm permission for each live scan; its target is specified in the request instead of a server-side hostname list. Only HTTP(S) GET requests are sent; no credential guessing, injection, form submission, or exploit attempts.
 - The crawler uses same-host scope, validates every redirect, excludes query strings and obvious action paths, rejects private or non-global resolved addresses, and pins each outbound connection to a validated IP while checking TLS against the hostname.
 - Crawl limits are five pages, two redirects per fetch, one second between requests, a 512 KB HTML body limit, and best-effort request/deadline timeouts. It does not execute JavaScript, send cookies, or authenticate. Network resolution and slow servers can extend runtime.
 - GET requests can still have side effects on poorly designed sites; audit only with permission.

@@ -16,7 +16,6 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://scanner:${POSTGRES_PASSWORD}@db:5432/scanner
-      SCAN_ALLOWED_HOSTS: ${SCAN_ALLOWED_HOSTS:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

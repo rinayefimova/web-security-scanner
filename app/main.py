@@ -1,6 +1,5 @@
 """FastAPI scan management API and local single-user dashboard."""
 from contextlib import asynccontextmanager
-import os
 from pathlib import Path
 from threading import Lock
 from uuid import UUID
@@ -11,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool
 
 from .demo import demo_report
-from .scanner import ScopeError, allowed_url, crawl
+from .scanner import ScopeError, crawl, normalize_url
 from .storage import Store
 
 STATIC = Path(__file__).parent / "static"
@@ -22,10 +21,8 @@ class ScanRequest(BaseModel):
     authorized: StrictBool
 
 
-def create_app(store: Store | None = None, allowed_hosts: set[str] | None = None):
+def create_app(store: Store | None = None):
     store = store or Store()
-    if allowed_hosts is None:
-        allowed_hosts = {h.strip().lower().rstrip(".") for h in os.getenv("SCAN_ALLOWED_HOSTS", "").split(",") if h.strip()}
     scan_lock = Lock()
 
     @asynccontextmanager
@@ -54,22 +51,18 @@ def create_app(store: Store | None = None, allowed_hosts: set[str] | None = None
     def health():
         return {"status": "ok", "storage": "sqlite" if store.sqlite else "postgresql"}
 
-    @app.get("/api/config")
-    def config():
-        return {"allowed_hosts": sorted(allowed_hosts), "live_enabled": bool(allowed_hosts)}
-
     @app.post("/api/scans", status_code=201)
     def start_scan(body: ScanRequest):
         if not body.authorized:
             raise HTTPException(400, "Confirm authorization before scanning.")
         try:
-            url = allowed_url(body.url, allowed_hosts)
+            url = normalize_url(body.url)
         except ScopeError as exc:
             raise HTTPException(400, str(exc)) from exc
         if not scan_lock.acquire(blocking=False):
             raise HTTPException(429, "One live scan is already running.")
         try:
-            return store.save(crawl(url, allowed_hosts), "live")
+            return store.save(crawl(url), "live")
         finally:
             scan_lock.release()
 
